@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HEIZELEST ENCRYPTOR — MCBE Pack & Addon Security</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <!-- Library JSZip & AES-JS via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/aes-js/3.1.2/index.min.js"></script>
+
+  <style>
+    /* =========================================================
+       DESIGN TOKENS & THEME VARIABLES (LIGHT / DARK)
+       ========================================================= */
+    :root {
+      --bg-page: #f2f2f4;
+      --bg-card: #ffffff;
+      --bg-subtle: #f7f7f9;
+      --bg-drop-top: #ffffff;
+      --bg-drop-bot: #ececf0;
+      --bg-input: #f4f4f6;
+      --border-strong: #18181b;
+      --border-card: #e2e2e7;
+      --border-pill: #d4d4d8;
+      --border-dashed: #27272a;
+      --text-primary: #111113;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+      --accent-bg: #111111;
+      --accent-text: #ffffff;
+      --badge-bg: #111111;
+      --badge-text: #ffffff;
+      --shadow-header: 0 6px 18px rgba(0, 0, 0, 0.06);
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.03);
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --success-border: #a7f3d0;
+      --warn-bg: #fefce8;
+      --warn-text: #854d0e;
+      --warn-border: #fde047;
+      --danger-bg: #fef2f2;
+      --danger-text: #991b1b;
+      --danger-border: #fecaca;
+      --logo-stroke: #111111;
+      --logo-fill: #111111;
+      --logo-inner: #ffffff;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #0d0d10;
+      --bg-card: #18181c;
+      --bg-subtle: #202026;
+      --bg-drop-top: #1c1c22;
+      --bg-drop-bot: #141418;
+      --bg-input: #222228;
+      --border-strong: #e4e4e7;
+      --border-card: #2c2c34;
+      --border-pill: #32323c;
+      --border-dashed: #71717a;
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent-bg: #f4f4f5;
+      --accent-text: #111113;
+      --badge-bg: #f4f4f5;
+      --badge-text: #111113;
+      --shadow-header: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.3);
+      --success-bg: #052e16;
+      --success-text: #86efac;
+      --success-border: #166534;
+      --warn-bg: #422006;
+      --warn-text: #fde047;
+      --warn-border: #854d0e;
+      --danger-bg: #450a0a;
+      --danger-text: #fca5a5;
+      --danger-border: #991b1b;
+      --logo-stroke: #f4f4f5;
+      --logo-fill: #f4f4f5;
+      --logo-inner: #18181c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      transition: background-color 0.25s ease, color 0.25s ease;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* =========================================================
+       LAYOUT CONTAINER
+       ========================================================= */
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px 16px 36px;
+    }
+
+    /* =========================================================
+       TOP HEADER CARD
+       ========================================================= */
+    .header-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 24px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-header);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .brand-logo {
+      flex-shrink: 0;
+      width: 54px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .header-copy {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .header-title {
+      margin: 0 0 5px 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.12;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .header-subtitle {
+      margin: 0;
+      font-size: 0.67rem;
+      font-weight: 600;
+      letter-spacing: 0.025em;
+      line-height: 1.38;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .theme-btn {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      border: 1px solid var(--border-pill);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .theme-btn:active {
+      transform: scale(0.93);
+    }
+
+    /* =========================================================
+       HORIZONTAL PILL NAVIGATION
+       ========================================================= */
+    .nav-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 10px;
+      margin-bottom: 6px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .nav-pills::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pill-btn {
+      flex-shrink: 0;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-pill);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .pill-btn.active {
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      border-color: var(--accent-bg);
+    }
+
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* =========================================================
+       MAIN CARD & PANELS
+       ========================================================= */
+    .main-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .step-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 0.8rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* =========================================================
+       DROPZONE
+       ========================================================= */
+    .dropzone {
+      position: relative;
+      border: 2px dashed var(--border-dashed);
+      border-radius: 18px;
+      background: linear-gradient(180deg, var(--bg-drop-top) 0%, var(--bg-drop-bot) 100%);
+      padding: 44px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 14px;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--text-primary);
+      transform: scale(1.01);
+      background: var(--bg-subtle);
+    }
+
+    .dropzone input[type="file"] {
+      display: none;
+    }
+
+    .dropzone-text {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .dropzone-text strong {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .file-loaded-box {
+      display: none;
+      text-align: left;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-top: 12px;
+    }
+
+    .file-loaded-box.show {
+      display: block;
+    }
+
+    .file-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .file-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    .file-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      white-space: nowrap;
+    }
+
+    .file-submeta {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================
+       MODE SELECTOR CARDS
+       ========================================================= */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .mode-card {
+      border: 1.5px solid var(--border-card);
+      background: var(--bg-subtle);
+      border-radius: 16px;
+      padding: 13px 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .mode-card.selected {
+      border-color: var(--border-strong);
+      background: var(--bg-card);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .mode-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .mode-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .mode-tag {
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-card);
+    }
+
+    .mode-card.selected .mode-tag {
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      border-color: var(--accent-bg);
+    }
+
+    .mode-desc {
+      margin: 0;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .double-layer-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-card);
+      margin-bottom: 14px;
+    }
+
+    /* =========================================================
+       BUTTONS
+       ========================================================= */
+    .btn {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      border: 1px solid var(--accent-bg);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-pill);
+    }
+
+    .btn-sm {
+      padding: 9px 12px;
+      font-size: 0.78rem;
+      border-radius: 10px;
+      width: auto;
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-row .btn {
+      flex: 1;
+    }
+
+    /* =========================================================
+       PROGRESS & LOGS & RESULTS
+       ========================================================= */
+    .progress-wrap {
+      display: none;
+      margin-top: 16px;
+    }
+
+    .progress-wrap.show {
+      display: block;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-bg);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .log-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 10px 12px;
+      max-height: 140px;
+      overflow-y: auto;
+      font-size: 0.73rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .result-panel {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+    }
+
+    .result-panel.show {
+      display: block;
+    }
+
+    .result-title {
+      margin: 0 0 8px 0;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .key-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .key-item {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.74rem;
+    }
+
+    .key-item-head {
+      font-weight: 700;
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .key-value {
+      word-break: break-all;
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+    }
+
+    /* =========================================================
+       TOGGLE SWITCHES (PROTEKSI TAB)
+       ========================================================= */
+    .setting-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .setting-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-card);
+    }
+
+    .setting-info h4 {
+      margin: 0 0 3px 0;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .setting-info p {
+      margin: 0;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--border-pill);
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: var(--bg-card);
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--accent-bg);
+    }
+
+    .switch input:checked + .slider:before {
+      transform: translateX(20px);
+      background-color: var(--accent-text);
+    }
+
+    /* =========================================================
+       KEY MANAGEMENT (KUNCI TAB)
+       ========================================================= */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .form-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .char-count {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-pill);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 0.84rem;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .text-input:focus {
+      border-color: var(--border-strong);
+    }
+
+    .strength-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .strength-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    .strength-label {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      margin-top: 5px;
+      display: block;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-card);
+      margin-top: 12px;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent-bg);
+      cursor: pointer;
+    }
+
+    .checkbox-row span {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* =========================================================
+       ANALYSIS TAB
+       ========================================================= */
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      border: 1.5px dashed var(--border-pill);
+      border-radius: 16px;
+      background: var(--bg-subtle);
+    }
+
+    .empty-state p {
+      margin: 0 0 14px 0;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-card);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .stat-val {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .pack-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-card);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .pack-card h4 {
+      margin: 0 0 4px 0;
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+
+    .pack-card p {
+      margin: 0 0 6px 0;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .pack-meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .meta-tag {
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      color: var(--text-secondary);
+    }
+
+    .tree-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-card);
+      border-radius: 14px;
+      padding: 12px;
+      max-height: 220px;
+      overflow-y: auto;
+      font-size: 0.72rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================
+       INFO & CONTACT TAB
+       ========================================================= */
+    .info-block {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .info-block h4 {
+      margin: 0 0 6px 0;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .info-block p {
+      margin: 0;
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .contact-card {
+      border: 1.5px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 16px;
+      background: var(--bg-card);
+      margin-top: 14px;
+    }
+
+    .contact-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .contact-name {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .contact-number {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    /* =========================================================
+       FOOTER & TOAST
+       ========================================================= */
+    .app-footer {
+      text-align: center;
+      margin-top: 18px;
+      padding: 0 8px;
+      font-size: 0.76rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    .app-footer a {
+      color: var(--text-primary);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .app-footer a:hover {
+      text-decoration: underline;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 9999;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== TOP HEADER CARD ==================== -->
+    <header class="header-card">
+      <div class="brand-logo" aria-label="Heizelest Emblem">
+        <!-- Custom Monochrome Geometric Shield/Crown with HZ Monogram -->
+        <svg viewBox="0 0 64 64" width="54" height="54" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Crown top spikes -->
+          <path d="M14 18L22 8L32 15L42 8L50 18" stroke="var(--logo-stroke)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Geometric Shield -->
+          <path d="M12 19H52V35C52 46.5 42.5 54.5 32 58C21.5 54.5 12 46.5 12 35V19Z" fill="var(--logo-fill)"/>
+          <!-- Inner Shield Trim -->
+          <path d="M16 23H48V34.5C48 43.8 40.4 50.4 32 53.5C23.6 50.4 16 43.8 16 34.5V23Z" stroke="var(--logo-inner)" stroke-width="1.6"/>
+          <!-- HZ Monogram -->
+          <path d="M20.5 29V43M28.5 29V43M20.5 36H28.5" stroke="var(--logo-inner)" stroke-width="2.8" stroke-linecap="square"/>
+          <path d="M34 29H43.5L34.2 43H43.8" stroke="var(--logo-inner)" stroke-width="2.8" stroke-linecap="square" stroke-linejoin="miter"/>
+        </svg>
+      </div>
+
+      <div class="header-copy">
+        <h1 class="header-title">HEIZELEST ENCRYPTOR</h1>
+        <p class="header-subtitle">
+          ENKRIPSI PACK &amp; ADDON BEDROCK LANGSUNG DI BROWSER. TANPA SERVER, FILE TIDAK DIUNGGAH.
+        </p>
+      </div>
+
+      <button class="theme-btn" id="themeToggleBtn" title="Ganti Tema Terang / Gelap" aria-label="Ganti Tema">
+        ◐
+      </button>
+    </header>
+
+    <!-- ==================== HORIZONTAL PILL TABS ==================== -->
+    <nav class="nav-pills" role="tablist" aria-label="Navigasi Utama">
+      <button class="pill-btn active" data-tab="enkripsi" role="tab" aria-selected="true">Enkripsi</button>
+      <button class="pill-btn" data-tab="proteksi" role="tab" aria-selected="false">Proteksi</button>
+      <button class="pill-btn" data-tab="kunci" role="tab" aria-selected="false">Kunci</button>
+      <button class="pill-btn" data-tab="analisis" role="tab" aria-selected="false">Analisis</button>
+      <button class="pill-btn" data-tab="info" role="tab" aria-selected="false">Info</button>
+    </nav>
+
+    <!-- ==================== MAIN WORKFLOW CARD ==================== -->
+    <main class="main-card">
+      <!-- ==================== TAB 1: ENKRIPSI ==================== -->
+      <section id="tab-enkripsi" class="tab-panel active">
+        <div class="step-header">
+          <span class="step-badge">1</span>
+          <h2 class="step-title">Pilih pack</h2>
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="packFileInput" accept=".mcpack,.mcaddon,.zip" />
+          <p class="dropzone-text">
+            Ketuk atau seret file <strong>.mcpack</strong> / <strong>.mcaddon</strong> ke sini
+          </p>
+          <div class="file-loaded-box" id="fileLoadedBox">
+            <div class="file-meta-row">
+              <span class="file-name" id="loadedFileName">-</span>
+              <span class="file-badge" id="loadedFileType">Pack</span>
+            </div>
+            <div class="file-submeta" id="loadedFileSubmeta">-</div>
+          </div>
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="mode-grid">
+          <div class="mode-card selected" id="modeAesCard" data-mode="aes">
+            <div class="mode-card-top">
+              <span class="mode-title">AES-256 Bedrock (Server/BDS)</span>
+              <span class="mode-tag">Anti-AI 100%</span>
+            </div>
+            <p class="mode-desc">
+              Enkripsi biner AES-256-CFB8 asli dengan header <span class="mono">contents.json</span> + file <span class="mono">.key</span>. Mustahil dipecahkan AI atau brute-force tanpa kunci.
+            </p>
+          </div>
+
+          <div class="mode-card" id="modeLocalCard" data-mode="local">
+            <div class="mode-card-top">
+              <span class="mode-title">Anti-AI Hardening (Lokal / Singleplayer)</span>
+              <span class="mode-tag">Import Lokal</span>
+            </div>
+            <p class="mode-desc">
+              Pack tetap bisa langsung di-import di Minecraft lokal, dilindungi JSON Unicode Escaping, JS Script API Obfuscation, dan penghapusan komentar.
+            </p>
+          </div>
+        </div>
+
+        <!-- Double Layer Option (Visible in AES mode) -->
+        <div class="double-layer-box" id="doubleLayerRow">
+          <div class="setting-info">
+            <h4>Double Layer Maximum Security</h4>
+            <p>Terapkan Anti-AI Hardening terlebih dahulu sebelum enkripsi AES-256.</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="optDoubleLayer" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="btn-stack">
+          <button class="btn btn-primary" id="btnRunEncrypt" disabled>
+            Enkripsi &amp; Unduh Pack
+          </button>
+          <button class="btn btn-secondary" id="btnGoProteksi">
+            Atur Layer Proteksi &amp; Kunci
+          </button>
+        </div>
+
+        <!-- Progress & Log -->
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progressFill"></div>
+          </div>
+          <div class="log-box mono" id="logBox"></div>
+        </div>
+
+        <!-- Results Panel -->
+        <div class="result-panel" id="resultPanel">
+          <h3 class="result-title">✓ Enkripsi Selesai &amp; Siap Digunakan</h3>
+          <div class="key-list" id="resultKeyList"></div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" id="btnRedownloadPack">Unduh Ulang Pack</button>
+            <button class="btn btn-secondary btn-sm" id="btnRedownloadKey">Unduh File .key</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: PROTEKSI ==================== -->
+      <section id="tab-proteksi" class="tab-panel">
+        <div class="step-header">
+          <span class="step-badge">2</span>
+          <h2 class="step-title">Layer Keamanan Anti-AI</h2>
+        </div>
+
+        <div class="setting-list">
+          <div class="setting-item">
+            <div class="setting-info">
+              <h4>AES-256-CFB8 Standar Bedrock</h4>
+              <p>Enkripsi biner penuh per file dengan kunci unik 256-bit + <span class="mono">contents.json</span> &amp; <span class="mono">.key</span>. Secara matematis mustahil dibongkar AI tanpa kunci.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="optAes" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-info">
+              <h4>JSON Unicode Obfuscation</h4>
+              <p>Mengubah seluruh string &amp; key pada file <span class="mono">.json</span> (selain <span class="mono">manifest.json</span>) menjadi urutan escape <span class="mono">\uXXXX</span> yang tetap valid dibaca Minecraft, tetapi rusak bagi manusia &amp; scraper AI.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="optJsonUnicode" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-info">
+              <h4>JS Script API Obfuscation</h4>
+              <p>Mengacak literal string &amp; struktur kode JavaScript di folder <span class="mono">scripts/</span> sambil menjaga statement <span class="mono">import/export</span> <span class="mono">@minecraft/server</span> tetap berjalan normal.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="optJsObfuscate" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-info">
+              <h4>Strip Komentar &amp; Minify</h4>
+              <p>Menghapus seluruh komentar (<span class="mono">//</span>, <span class="mono">/* */</span>), spasi berlebih, dan metadata tersembunyi pada JSON &amp; JS.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="optMinify" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-info">
+              <h4>Multi-Pack .mcaddon Support</h4>
+              <p>Otomatis mendeteksi dan mengenkripsi setiap sub-pack Behavior Pack &amp; Resource Pack di dalam satu file <span class="mono">.mcaddon</span>.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="optMultiPack" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: KUNCI ==================== -->
+      <section id="tab-kunci" class="tab-panel">
+        <div class="step-header">
+          <span class="step-badge">3</span>
+          <h2 class="step-title">Manajemen Kunci AES-256</h2>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label-row">
+            <label class="form-label" for="masterKeyInput">Master Key (32 Karakter ASCII)</label>
+            <span class="char-count mono" id="keyCharCount">0/32</span>
+          </div>
+          <input
+            type="text"
+            id="masterKeyInput"
+            class="text-input mono"
+            maxlength="32"
+            placeholder="Kosongkan untuk generate otomatis..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <div class="strength-bar">
+            <div class="strength-fill" id="strengthFill"></div>
+          </div>
+          <span class="strength-label" id="strengthLabel">Belum diisi (otomatis dibuat saat enkripsi)</span>
+        </div>
+
+        <div class="btn-stack">
+          <button class="btn btn-primary" id="btnGenKey">
+            Generate Kunci Acak (CSPRNG 256-bit)
+          </button>
+          <button class="btn btn-secondary" id="btnCopyKey">
+            Salin Kunci
+          </button>
+        </div>
+
+        <label class="checkbox-row" for="optUniqueSubpackKey">
+          <input type="checkbox" id="optUniqueSubpackKey" checked />
+          <span>Kunci Unik Per Sub-Pack (untuk .mcaddon)</span>
+        </label>
+      </section>
+
+      <!-- ==================== TAB 4: ANALISIS ==================== -->
+      <section id="tab-analisis" class="tab-panel">
+        <div class="step-header">
+          <span class="step-badge">4</span>
+          <h2 class="step-title">Analisis Struktur Pack</h2>
+        </div>
+
+        <div id="analysisEmpty" class="empty-state">
+          <p>Belum ada file <span class="mono">.mcpack</span> atau <span class="mono">.mcaddon</span> yang dimuat. Pilih file terlebih dahulu untuk melihat struktur dan detail manifest.</p>
+          <button class="btn btn-primary btn-sm" id="btnPickFromAnalysis">Pilih File Pack</button>
+        </div>
+
+        <div id="analysisContent" style="display: none;">
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div class="stat-label">Total File</div>
+              <div class="stat-val" id="statTotalFiles">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Sub-Pack</div>
+              <div class="stat-val" id="statSubPacks">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">JSON / JS</div>
+              <div class="stat-val" id="statCodeFiles">0 / 0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Tekstur PNG</div>
+              <div class="stat-val" id="statPngFiles">0</div>
+            </div>
+          </div>
+
+          <div id="detectedPacksList"></div>
+
+          <div class="form-label" style="margin: 12px 0 6px;">Pratinjau Daftar File</div>
+          <div class="tree-box mono" id="fileTreePreview"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: INFO ==================== -->
+      <section id="tab-info" class="tab-panel">
+        <div class="step-header">
+          <span class="step-badge">5</span>
+          <h2 class="step-title">Tentang &amp; Kontak Heizelest</h2>
+        </div>
+
+        <div class="info-block">
+          <h4>100% Client-Side &amp; Privasi Penuh</h4>
+          <p>
+            Seluruh proses pembacaan ZIP, obfuscation, hingga enkripsi AES-256 berjalan sepenuhnya di browser perangkat kamu. Tidak ada server backend—file pack maupun kunci kamu tidak pernah dikirim ke internet.
+          </p>
+        </div>
+
+        <div class="info-block">
+          <h4>Kenapa AES-256-CFB8 Aman dari AI?</h4>
+          <p>
+            Setiap file di dalam pack dikunci dengan kunci acak 256-bit (<span class="mono">CSPRNG</span>) dan dienkripsi memakai algoritma standar Minecraft Bedrock (<span class="mono">AES-256-CFB8</span>). Tanpa file <span class="mono">.key</span> asli, baik AI maupun komputer super tidak bisa menebak isinya karena ruang kombinasinya mencapai 2<sup>256</sup>. Cocok untuk Bedrock Dedicated Server (BDS), PocketMine-MP, dan Nukkit.
+          </p>
+        </div>
+
+        <div class="contact-card">
+          <div class="contact-header">
+            <span class="contact-name">Kontak Resmi Heizelest</span>
+            <span class="file-badge">WhatsApp</span>
+          </div>
+          <span class="contact-number mono">088803062662</span>
+          <div class="btn-row">
+            <a
+              href="https://wa.me/6288803062662"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary btn-sm"
+            >
+              Chat WhatsApp Heizelest
+            </a>
+            <button class="btn btn-secondary btn-sm" id="btnCopyWa">
+              Salin Nomor
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="app-footer">
+      <div>
+        © Heizelest · Kontak WA:
+        <a href="https://wa.me/6288803062662" target="_blank" rel="noopener noreferrer">088803062662</a>
+      </div>
+      <div>
+        Tip: simpan file ini sebagai <strong>index.html</strong> di GitHub Pages atau hosting statis mana pun.
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =========================================================================
+       HEIZELEST ENCRYPTOR — CLIENT-SIDE MCBE AES-256 & ANTI-AI HARDENING ENGINE
+       ========================================================================= */
+
+    (function () {
+      "use strict";
+
+      // Required unencrypted root files per Minecraft Bedrock specification
+      const EXCLUDED_FILES = new Set([
+        "manifest.json",
+        "pack_icon.png",
+        "bug_pack_icon.png",
+        "texts/languages.json"
+      ]);
+
+      // Application State
+      const state = {
+        file: null,
+        zip: null,
+        mode: "aes", // "aes" | "local"
+        detectedPacks: [],
+        allPaths: [],
+        lastOutputBlob: null,
+        lastOutputFilename: "",
+        lastKeyBlob: null,
+        lastKeyFilename: ""
+      };
+
+      // DOM Elements
+      const els = {
+        html: document.documentElement,
+        themeBtn: document.getElementById("themeToggleBtn"),
+        pills: document.querySelectorAll(".pill-btn"),
+        panels: document.querySelectorAll(".tab-panel"),
+        dropzone: document.getElementById("dropzone"),
+        fileInput: document.getElementById("packFileInput"),
+        fileLoadedBox: document.getElementById("fileLoadedBox"),
+        loadedFileName: document.getElementById("loadedFileName"),
+        loadedFileType: document.getElementById("loadedFileType"),
+        loadedFileSubmeta: document.getElementById("loadedFileSubmeta"),
+        modeAesCard: document.getElementById("modeAesCard"),
+        modeLocalCard: document.getElementById("modeLocalCard"),
+        doubleLayerRow: document.getElementById("doubleLayerRow"),
+        optDoubleLayer: document.getElementById("optDoubleLayer"),
+        btnRunEncrypt: document.getElementById("btnRunEncrypt"),
+        btnGoProteksi: document.getElementById("btnGoProteksi"),
+        progressWrap: document.getElementById("progressWrap"),
+        progressFill: document.getElementById("progressFill"),
+        logBox: document.getElementById("logBox"),
+        resultPanel: document.getElementById("resultPanel"),
+        resultKeyList: document.getElementById("resultKeyList"),
+        btnRedownloadPack: document.getElementById("btnRedownloadPack"),
+        btnRedownloadKey: document.getElementById("btnRedownloadKey"),
+        // Proteksi toggles
+        optAes: document.getElementById("optAes"),
+        optJsonUnicode: document.getElementById("optJsonUnicode"),
+        optJsObfuscate: document.getElementById("optJsObfuscate"),
+        optMinify: document.getElementById("optMinify"),
+        optMultiPack: document.getElementById("optMultiPack"),
+        // Kunci controls
+        masterKeyInput: document.getElementById("masterKeyInput"),
+        keyCharCount: document.getElementById("keyCharCount"),
+        strengthFill: document.getElementById("strengthFill"),
+        strengthLabel: document.getElementById("strengthLabel"),
+        btnGenKey: document.getElementById("btnGenKey"),
+        btnCopyKey: document.getElementById("btnCopyKey"),
+        optUniqueSubpackKey: document.getElementById("optUniqueSubpackKey"),
+        // Analisis controls
+        analysisEmpty: document.getElementById("analysisEmpty"),
+        analysisContent: document.getElementById("analysisContent"),
+        btnPickFromAnalysis: document.getElementById("btnPickFromAnalysis"),
+        statTotalFiles: document.getElementById("statTotalFiles"),
+        statSubPacks: document.getElementById("statSubPacks"),
+        statCodeFiles: document.getElementById("statCodeFiles"),
+        statPngFiles: document.getElementById("statPngFiles"),
+        detectedPacksList: document.getElementById("detectedPacksList"),
+        fileTreePreview: document.getElementById("fileTreePreview"),
+        // Info controls
+        btnCopyWa: document.getElementById("btnCopyWa"),
+        toast: document.getElementById("toast")
+      };
+
+      /* ---------------------------------------------------------
+         UTILITIES: TOAST, CLIPBOARD, DOWNLOAD, FORMATTERS
+         --------------------------------------------------------- */
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove("show");
+        }, 2600);
+      }
+
+      function copyText(text, successMsg) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast(successMsg || "Berhasil disalin!");
+        } catch (err) {
+          showToast("Gagal menyalin teks.");
+        }
+        document.body.removeChild(ta);
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+      }
+
+      function formatBytes(bytes) {
+        if (bytes === 0) return "0 B";
+        const k = 1024;
+        const sizes = ["B", "KB", "MB", "GB"];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+      }
+
+      function appendLog(msg) {
+        const line = document.createElement("div");
+        line.textContent = "> " + msg;
+        els.logBox.appendChild(line);
+        els.logBox.scrollTop = els.logBox.scrollHeight;
+      }
+
+      function setProgress(pct) {
+        els.progressFill.style.width = Math.min(100, Math.max(0, pct)) + "%";
+      }
+
+      /* ---------------------------------------------------------
+         THEME & TAB NAVIGATION
+         --------------------------------------------------------- */
+      function initTheme() {
+        const saved = localStorage.getItem("heizelest_theme");
+        if (saved === "dark" || saved === "light") {
+          els.html.setAttribute("data-theme", saved);
+        }
+      }
+
+      els.themeBtn.addEventListener("click", () => {
+        const current = els.html.getAttribute("data-theme");
+        const next = current === "dark" ? "light" : "dark";
+        els.html.setAttribute("data-theme", next);
+        localStorage.setItem("heizelest_theme", next);
+      });
+
+      function switchTab(tabName) {
+        els.pills.forEach((p) => {
+          const isTarget = p.dataset.tab === tabName;
+          p.classList.toggle("active", isTarget);
+          p.setAttribute("aria-selected", isTarget ? "true" : "false");
+        });
+        els.panels.forEach((panel) => {
+          panel.classList.toggle("active", panel.id === "tab-" + tabName);
+        });
+      }
+
+      els.pills.forEach((pill) => {
+        pill.addEventListener("click", () => switchTab(pill.dataset.tab));
+      });
+
+      els.btnGoProteksi.addEventListener("click", () => switchTab("proteksi"));
+      els.btnPickFromAnalysis.addEventListener("click", () => {
+        switchTab("enkripsi");
+        els.fileInput.click();
+      });
+
+      /* ---------------------------------------------------------
+         MODE SELECTION SYNC
+         --------------------------------------------------------- */
+      function setMode(mode) {
+        state.mode = mode;
+        els.modeAesCard.classList.toggle("selected", mode === "aes");
+        els.modeLocalCard.classList.toggle("selected", mode === "local");
+        els.doubleLayerRow.style.display = mode === "aes" ? "flex" : "none";
+        els.optAes.checked = mode === "aes";
+      }
+
+      els.modeAesCard.addEventListener("click", () => setMode("aes"));
+      els.modeLocalCard.addEventListener("click", () => setMode("local"));
+      els.optAes.addEventListener("change", () => {
+        setMode(els.optAes.checked ? "aes" : "local");
+      });
+
+      /* ---------------------------------------------------------
+         CSPRNG 256-BIT KEY GENERATION & STRENGTH METER
+         --------------------------------------------------------- */
+      function generateCSPRNGKey(length = 32) {
+        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        const randomValues = new Uint32Array(length);
+        window.crypto.getRandomValues(randomValues);
+        let key = "";
+        for (let i = 0; i < length; i++) {
+          key += chars[randomValues[i] % chars.length];
+        }
+        return key;
+      }
+
+      function updateKeyMeter() {
+        const val = els.masterKeyInput.value;
+        const len = val.length;
+        els.keyCharCount.textContent = len + "/32";
+
+        if (len === 0) {
+          els.strengthFill.style.width = "0%";
+          els.strengthLabel.textContent = "Belum diisi (otomatis dibuat saat enkripsi)";
+          return;
+        }
+
+        let score = 0;
+        if (len === 32) score += 40;
+        else score += Math.floor((len / 32) * 30);
+
+        if (/[a-z]/.test(val)) score += 15;
+        if (/[A-Z]/.test(val)) score += 15;
+        if (/[0-9]/.test(val)) score += 15;
+        if (/[^A-Za-z0-9]/.test(val)) score += 15;
+
+        els.strengthFill.style.width = Math.min(100, score) + "%";
+        if (len < 32) {
+          els.strengthFill.style.backgroundColor = "#ef4444";
+          els.strengthLabel.textContent = "Harus tepat 32 karakter ASCII (" + (32 - len) + " lagi)";
+        } else if (score >= 85) {
+          els.strengthFill.style.backgroundColor = "#16a34a";
+          els.strengthLabel.textContent = "Kuat — 256-bit Valid (Siap Enkripsi)";
+        } else {
+          els.strengthFill.style.backgroundColor = "#eab308";
+          els.strengthLabel.textContent = "Cukup — Disarankan kombinasi huruf besar, kecil & angka";
+        }
+      }
+
+      els.masterKeyInput.addEventListener("input", updateKeyMeter);
+      els.btnGenKey.addEventListener("click", () => {
+        els.masterKeyInput.value = generateCSPRNGKey(32);
+        updateKeyMeter();
+        showToast("Kunci acak 256-bit dibuat!");
+      });
+
+      els.btnCopyKey.addEventListener("click", () => {
+        const val = els.masterKeyInput.value.trim();
+        if (!val) {
+          showToast("Belum ada kunci untuk disalin.");
+          return;
+        }
+        copyText(val, "Master Key disalin!");
+      });
+
+      els.btnCopyWa.addEventListener("click", () => {
+        copyText("088803062662", "Nomor WA Heizelest disalin!");
+      });
+
+      /* ---------------------------------------------------------
+         CRYPTOGRAPHY: GENUINE MCBE AES-256-CFB8
+         --------------------------------------------------------- */
+      function encryptAES256CFB8(dataBytes, keyString) {
+        const keyBytes = aesjs.utils.utf8.toBytes(keyString);
+        const ivBytes = keyBytes.slice(0, 16); // MCBE uses first 16 bytes of key as IV
+        const aesCfb = new aesjs.ModeOfOperation.cfb(keyBytes, ivBytes, 1); // segmentSize = 1 (CFB8)
+        return aesCfb.encrypt(dataBytes);
+      }
+
+      function buildContentsJsonBinary(packUuid, contentEntries, masterKey) {
+        const payloadStr = JSON.stringify({ content: contentEntries });
+        const payloadBytes = aesjs.utils.utf8.toBytes(payloadStr);
+        const encryptedPayload = encryptAES256CFB8(payloadBytes, masterKey);
+
+        // Exact 0x100 (256-byte) MCBE binary header
+        const header = new Uint8Array(0x100);
+        const view = new DataView(header.buffer);
+        view.setUint32(0, 0, true);          // Offset 0: Version = 0 (uint32 LE)
+        view.setUint32(4, 0x9BCFB9FC, true); // Offset 4: Magic = 0x9BCFB9FC (uint32 LE)
+
+        const uuidBytes = aesjs.utils.utf8.toBytes(packUuid);
+        header[16] = uuidBytes.length;       // Offset 16: UUID length byte
+        header.set(uuidBytes, 17);           // Offset 17+: UTF-8 UUID string
+
+        const combined = new Uint8Array(header.length + encryptedPayload.length);
+        combined.set(header, 0);
+        combined.set(encryptedPayload, header.length);
+        return combined;
+      }
+
+      /* ---------------------------------------------------------
+         ANTI-AI HARDENING: JSONC STRIP, UNICODE ESCAPE, JS OBFUSCATION
+         --------------------------------------------------------- */
+      function stripCommentsSafe(code) {
+        let out = "";
+        let i = 0;
+        const len = code.length;
+        let inString = false;
+        let quoteChar = "";
+
+        while (i < len) {
+          const ch = code[i];
+          const next = code[i + 1];
+
+          if (inString) {
+            out += ch;
+            if (ch === "\\" && i + 1 < len) {
+              out += next;
+              i += 2;
+              continue;
+            }
+            if (ch === quoteChar) {
+              inString = false;
+            }
+            i++;
+            continue;
+          }
+
+          if (ch === '"' || ch === "'" || ch === "`") {
+            inString = true;
+            quoteChar = ch;
+            out += ch;
+            i++;
+            continue;
+          }
+
+          // Single-line comment
+          if (ch === "/" && next === "/") {
+            i += 2;
+            while (i < len && code[i] !== "\n") i++;
+            continue;
+          }
+
+          // Multi-line comment
+          if (ch === "/" && next === "*") {
+            i += 2;
+            while (i < len && !(code[i] === "*" && code[i + 1] === "/")) i++;
+            i += 2;
+            continue;
+          }
+
+          out += ch;
+          i++;
+        }
+        return out;
+      }
+
+      function escapeStringToUnicode(str) {
+        let result = "";
+        for (let i = 0; i < str.length; i++) {
+          const code = str.charCodeAt(i);
+          result += "\\u" + code.toString(16).padStart(4, "0");
+        }
+        return result;
+      }
+
+      function obfuscateJsonText(rawText, doUnicode, doMinify) {
+        try {
+          const cleaned = stripCommentsSafe(rawText).replace(/,\s*([}\]])/g, "$1");
+          const parsed = JSON.parse(cleaned);
+
+          if (!doUnicode) {
+            return doMinify ? JSON.stringify(parsed) : JSON.stringify(parsed, null, 2);
+          }
+
+          // Custom serializer that escapes all keys and string values to \uXXXX
+          function serialize(val) {
+            if (val === null) return "null";
+            if (typeof val === "boolean" || typeof val === "number") return String(val);
+            if (typeof val === "string") return '"' + escapeStringToUnicode(val) + '"';
+            if (Array.isArray(val)) {
+              return "[" + val.map(serialize).join(",") + "]";
+            }
+            if (typeof val === "object") {
+              const entries = Object.keys(val).map(
+                (k) => '"' + escapeStringToUnicode(k) + '":' + serialize(val[k])
+              );
+              return "{" + entries.join(",") + "}";
+            }
+            return "null";
+          }
+
+          return serialize(parsed);
+        } catch (err) {
+          // Graceful fallback if non-standard JSON
+          return doMinify ? stripCommentsSafe(rawText).trim() : rawText;
+        }
+      }
+
+      function obfuscateJsText(rawCode, doObfuscate, doMinify) {
+        let code = doMinify ? stripCommentsSafe(rawCode) : rawCode;
+
+        if (doObfuscate) {
+          // Encode string literals to hex/unicode escapes while preserving import/export module specifiers
+          const lines = code.split("\n");
+          code = lines
+            .map((line) => {
+              const trimmed = line.trim();
+              // Preserve ES module import/export paths required by @minecraft/server
+              if (/^(import|export)\s/.test(trimmed)) {
+                return line;
+              }
+              return line.replace(/(["'])((?:\\.|(?!\1).)*)\1/g, (match, quote, content) => {
+                if (!content || content.length > 500) return match;
+                let encoded = "";
+                for (let i = 0; i < content.length; i++) {
+                  const ch = content[i];
+                  if (ch === "\\" && i + 1 < content.length) {
+                    encoded += ch + content[i + 1];
+                    i++;
+                  } else {
+                    const hex = content.charCodeAt(i).toString(16);
+                    encoded += content.charCodeAt(i) < 256
+                      ? "\\x" + hex.padStart(2, "0")
+                      : "\\u" + hex.padStart(4, "0");
+                  }
+                }
+                return quote + encoded + quote;
+              });
+            })
+            .join("\n");
+        }
+
+        if (doMinify) {
+          // Safe line-preserving whitespace compaction (keeps ASI & ES modules intact)
+          code = code
+            .split("\n")
+            .map((l) => l.trim())
+            .filter((l) => l.length > 0)
+            .join("\n");
+        }
+
+        return code;
+      }
+
+      /* ---------------------------------------------------------
+         FILE LOADING & PACK ANALYSIS (.mcpack / .mcaddon / .zip)
+         --------------------------------------------------------- */
+      async function inspectLoadedFile(file) {
+        try {
+          const zip = await JSZip.loadAsync(file);
+          state.file = file;
+          state.zip = zip;
+          state.detectedPacks = [];
+          state.allPaths = [];
+
+          let jsonCount = 0;
+          let jsCount = 0;
+          let pngCount = 0;
+
+          const entries = Object.entries(zip.files);
+          for (const [path, entry] of entries) {
+            if (entry.dir) continue;
+            state.allPaths.push(path);
+
+            const lower = path.toLowerCase();
+            if (lower.endsWith(".json")) jsonCount++;
+            else if (lower.endsWith(".js")) jsCount++;
+            else if (lower.endsWith(".png")) pngCount++;
+
+            // Detect manifest.json (root or sub-folder)
+            if (lower === "manifest.json" || lower.endsWith("/manifest.json")) {
+              const prefix = path.slice(0, path.length - "manifest.json".length);
+              try {
+                const text = await entry.async("string");
+                const json = JSON.parse(stripCommentsSafe(text).replace(/,\s*([}\]])/g, "$1"));
+                const modules = (json.modules || []).map((m) => m.type || "unknown");
+                state.detectedPacks.push({
+                  kind: "folder",
+                  prefix,
+                  name: json.header?.name || "Unnamed Pack",
+                  description: json.header?.description || "-",
+                  uuid: json.header?.uuid || "00000000-0000-0000-0000-000000000000",
+                  version: Array.isArray(json.header?.version) ? json.header.version.join(".") : "1.0.0",
+                  minEngine: Array.isArray(json.header?.min_engine_version) ? json.header.min_engine_version.join(".") : "-",
+                  modules
+                });
+              } catch (e) {
+                state.detectedPacks.push({
+                  kind: "folder",
+                  prefix,
+                  name: "Pack (Manifest Error)",
+                  description: "Gagal membaca JSON manifest",
+                  uuid: "00000000-0000-0000-0000-000000000000",
+                  version: "-",
+                  minEngine: "-",
+                  modules: ["unknown"]
+                });
+              }
+            } else if (lower.endsWith(".mcpack") || lower.endsWith(".zip")) {
+              // Nested .mcpack inside .mcaddon
+              try {
+                const nestedBytes = await entry.async("uint8array");
+                const nestedZip = await JSZip.loadAsync(nestedBytes);
+                const mFile = nestedZip.file("manifest.json");
+                if (mFile) {
+                  const text = await mFile.async("string");
+                  const json = JSON.parse(stripCommentsSafe(text).replace(/,\s*([}\]])/g, "$1"));
+                  const modules = (json.modules || []).map((m) => m.type || "unknown");
+                  state.detectedPacks.push({
+                    kind: "nestedZip",
+                    nestedPath: path,
+                    prefix: "",
+                    name: json.header?.name || path,
+                    description: json.header?.description || "-",
+                    uuid: json.header?.uuid || "00000000-0000-0000-0000-000000000000",
+                    version: Array.isArray(json.header?.version) ? json.header.version.join(".") : "1.0.0",
+                    minEngine: Array.isArray(json.header?.min_engine_version) ? json.header.min_engine_version.join(".") : "-",
+                    modules
+                  });
+                }
+              } catch (_) {
+                // Ignore non-pack zips
+              }
+            }
+          }
+
+          // Determine Pack Type Label
+          let typeLabel = "Pack Tidak Dikenal";
+          if (state.detectedPacks.length > 1) {
+            typeLabel = "Multi-Pack Addon (" + state.detectedPacks.length + ")";
+          } else if (state.detectedPacks.length === 1) {
+            const mods = state.detectedPacks[0].modules;
+            if (mods.includes("resources")) typeLabel = "Resource Pack";
+            else if (mods.includes("data") || mods.includes("script")) typeLabel = "Behavior Pack";
+            else typeLabel = "MCBE Pack";
+          }
+
+          // Update Dropzone UI
+          els.loadedFileName.textContent = file.name;
+          els.loadedFileType.textContent = typeLabel;
+          els.loadedFileSubmeta.textContent =
+            formatBytes(file.size) + " · " + state.allPaths.length + " file terdeteksi";
+          els.fileLoadedBox.classList.add("show");
+          els.btnRunEncrypt.disabled = state.detectedPacks.length === 0;
+          els.resultPanel.classList.remove("show");
+          els.progressWrap.classList.remove("show");
+
+          if (state.detectedPacks.length === 0) {
+            showToast("manifest.json tidak ditemukan di dalam file!");
+          } else {
+            showToast("Pack siap diproses (" + typeLabel + ")");
+          }
+
+          // Update Analysis Tab
+          renderAnalysis(jsonCount, jsCount, pngCount);
+        } catch (err) {
+          console.error(err);
+          showToast("File tidak valid atau rusak (bukan arsip ZIP/MCBE).");
+        }
+      }
+
+      function renderAnalysis(jsonCount, jsCount, pngCount) {
+        els.analysisEmpty.style.display = "none";
+        els.analysisContent.style.display = "block";
+        els.statTotalFiles.textContent = state.allPaths.length;
+        els.statSubPacks.textContent = state.detectedPacks.length;
+        els.statCodeFiles.textContent = jsonCount + " / " + jsCount;
+        els.statPngFiles.textContent = pngCount;
+
+        els.detectedPacksList.innerHTML = "";
+        state.detectedPacks.forEach((p, idx) => {
+          const card = document.createElement("div");
+          card.className = "pack-card";
+          card.innerHTML = `
+            <h4>#${idx + 1} ${escapeHtml(p.name)}</h4>
+            <p>${escapeHtml(p.description)}</p>
+            <div class="pack-meta-tags">
+              <span class="meta-tag mono">UUID: ${escapeHtml(p.uuid)}</span>
+              <span class="meta-tag">v${escapeHtml(p.version)}</span>
+              <span class="meta-tag">Engine: ${escapeHtml(p.minEngine)}</span>
+              <span class="meta-tag">${escapeHtml(p.modules.join(", "))}</span>
+            </div>
+          `;
+          els.detectedPacksList.appendChild(card);
+        });
+
+        const previewLimit = 120;
+        const lines = state.allPaths.slice(0, previewLimit);
+        if (state.allPaths.length > previewLimit) {
+          lines.push("... dan " + (state.allPaths.length - previewLimit) + " file lainnya");
+        }
+        els.fileTreePreview.textContent = lines.join("\n");
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // Dropzone Events
+      els.dropzone.addEventListener("click", () => els.fileInput.click());
+      els.fileInput.addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) {
+          inspectLoadedFile(e.target.files[0]);
+        }
+      });
+
+      els.dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        els.dropzone.classList.add("dragover");
+      });
+
+      els.dropzone.addEventListener("dragleave", () => {
+        els.dropzone.classList.remove("dragover");
+      });
+
+      els.dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        els.dropzone.classList.remove("dragover");
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          inspectLoadedFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      /* ---------------------------------------------------------
+         CORE ENCRYPTION & HARDENING PIPELINE
+         --------------------------------------------------------- */
+      async function processSinglePackZip(sourceZip, prefix, packInfo, options, masterKey) {
+        const outEntries = [];
+        const contentEntries = [];
+
+        const filesInPack = Object.entries(sourceZip.files).filter(([path, entry]) => {
+          return !entry.dir && path.startsWith(prefix);
+        });
+
+        for (const [fullPath, entry] of filesInPack) {
+          const relPath = fullPath.slice(prefix.length);
+          if (!relPath || relPath === "contents.json") continue;
+
+          const lowerRel = relPath.toLowerCase();
+          const isExcluded = EXCLUDED_FILES.has(lowerRel);
+          let fileBytes = await entry.async("uint8array");
+
+          // Step 1: Anti-AI Hardening (if enabled and not manifest.json)
+          if (options.applyHardening && lowerRel !== "manifest.json") {
+            if (lowerRel.endsWith(".json") && (options.jsonUnicode || options.minify)) {
+              const text = new TextDecoder("utf-8").decode(fileBytes);
+              const hardened = obfuscateJsonText(text, options.jsonUnicode, options.minify);
+              fileBytes = new TextEncoder().encode(hardened);
+            } else if (lowerRel.endsWith(".js") && (options.jsObfuscate || options.minify)) {
+              const text = new TextDecoder("utf-8").decode(fileBytes);
+              const hardened = obfuscateJsText(text, options.jsObfuscate, options.minify);
+              fileBytes = new TextEncoder().encode(hardened);
+            }
+          }
+
+          // Step 2: AES-256-CFB8 Encryption (if AES mode)
+          if (options.useAes) {
+            if (isExcluded) {
+              outEntries.push({ path: fullPath, data: fileBytes });
+              contentEntries.push({ path: relPath, key: null });
+            } else {
+              const fileKey = generateCSPRNGKey(32);
+              const encrypted = encryptAES256CFB8(fileBytes, fileKey);
+              outEntries.push({ path: fullPath, data: encrypted });
+              contentEntries.push({ path: relPath, key: fileKey });
+            }
+          } else {
+            outEntries.push({ path: fullPath, data: fileBytes });
+          }
+        }
+
+        if (options.useAes) {
+          const contentsBin = buildContentsJsonBinary(packInfo.uuid, contentEntries, masterKey);
+          outEntries.push({ path: prefix + "contents.json", data: contentsBin });
+        }
+
+        return outEntries;
+      }
+
+      async function runEncryption() {
+        if (!state.zip || state.detectedPacks.length === 0) return;
+
+        const useAes = state.mode === "aes";
+        const applyHardening = useAes ? els.optDoubleLayer.checked : true;
+        const customKey = els.masterKeyInput.value.trim();
+
+        if (useAes && customKey.length > 0 && customKey.length !== 32) {
+          showToast("Custom Key harus tepat 32 karakter!");
+          switchTab("kunci");
+          return;
+        }
+
+        const options = {
+          useAes,
+          applyHardening,
+          jsonUnicode: els.optJsonUnicode.checked,
+          jsObfuscate: els.optJsObfuscate.checked,
+          minify: els.optMinify.checked,
+          multiPack: els.optMultiPack.checked,
+          uniquePerSubpack: els.optUniqueSubpackKey.checked
+        };
+
+        els.btnRunEncrypt.disabled = true;
+        els.progressWrap.classList.add("show");
+        els.resultPanel.classList.remove("show");
+        els.logBox.innerHTML = "";
+        setProgress(5);
+
+        try {
+          appendLog("Memulai proses " + (useAes ? "AES-256-CFB8" : "Anti-AI Hardening") + "...");
+          const outZip = new JSZip();
+          const generatedKeys = [];
+          const sharedMasterKey = customKey || generateCSPRNGKey(32);
+
+          const packsToProcess = options.multiPack
+            ? state.detectedPacks
+            : [state.detectedPacks[0]];
+
+          const handledPrefixes = new Set();
+          const handledNested = new Set();
+
+          for (let i = 0; i < packsToProcess.length; i++) {
+            const pack = packsToProcess[i];
+            const packKey =
+              i === 0 || !options.uniquePerSubpack
+                ? sharedMasterKey
+                : generateCSPRNGKey(32);
+
+            appendLog(`Memproses sub-pack #${i + 1}: ${pack.name}`);
+
+            if (pack.kind === "folder") {
+              handledPrefixes.add(pack.prefix);
+              const entries = await processSinglePackZip(
+                state.zip,
+                pack.prefix,
+                pack,
+                options,
+                packKey
+              );
+              entries.forEach((e) => outZip.file(e.path, e.data));
+            } else if (pack.kind === "nestedZip") {
+              handledNested.add(pack.nestedPath);
+              const nestedBytes = await state.zip.file(pack.nestedPath).async("uint8array");
+              const nestedZip = await JSZip.loadAsync(nestedBytes);
+              const nestedOut = new JSZip();
+              const entries = await processSinglePackZip(
+                nestedZip,
+                "",
+                pack,
+                options,
+                packKey
+              );
+              entries.forEach((e) => nestedOut.file(e.path, e.data));
+              const rebuiltNested = await nestedOut.generateAsync({ type: "uint8array" });
+              outZip.file(pack.nestedPath, rebuiltNested);
+            }
+
+            if (useAes) {
+              generatedKeys.push({
+                name: pack.name,
+                uuid: pack.uuid,
+                key: packKey
+              });
+            }
+
+            setProgress(15 + Math.floor(((i + 1) / packsToProcess.length) * 65));
+          }
+
+          // Copy any extra root files outside detected pack prefixes
+          for (const [path, entry] of Object.entries(state.zip.files)) {
+            if (entry.dir) continue;
+            if (handledNested.has(path)) continue;
+            let insideHandled = false;
+            for (const pref of handledPrefixes) {
+              if (path.startsWith(pref)) {
+                insideHandled = true;
+                break;
+              }
+            }
+            if (!insideHandled) {
+              const data = await entry.async("uint8array");
+              outZip.file(path, data);
+            }
+          }
+
+          appendLog("Membungkus ulang arsip pack...");
+          setProgress(88);
+
+          const extMatch = state.file.name.match(/\.(mcpack|mcaddon|zip)$/i);
+          const ext = extMatch ? extMatch[0].toLowerCase() : ".mcpack";
+          const baseName = state.file.name.replace(/\.(mcpack|mcaddon|zip)$/i, "");
+          const suffix = useAes ? "_encrypted" : "_hardened";
+          const outFilename = baseName + suffix + ext;
+
+          const outputBlob = await outZip.generateAsync({
+            type: "blob",
+            compression: "DEFLATE",
+            compressionOptions: { level: 6 }
+          });
+
+          state.lastOutputBlob = outputBlob;
+          state.lastOutputFilename = outFilename;
+
+          // Build key file if AES mode
+          if (useAes) {
+            let keyContent = "";
+            let keyFilename = "";
+            if (generatedKeys.length === 1) {
+              keyContent = generatedKeys[0].key;
+              keyFilename = outFilename + ".key";
+            } else {
+              keyContent =
+                "HEIZELEST ENCRYPTOR — AES-256 KEYS\n" +
+                "===================================\n" +
+                generatedKeys
+                  .map(
+                    (k, idx) =>
+                      `#${idx + 1} ${k.name}\nUUID : ${k.uuid}\nKEY  : ${k.key}\n`
+                  )
+                  .join("\n");
+              keyFilename = baseName + "_keys.txt";
+            }
+            state.lastKeyBlob = new Blob([keyContent], { type: "text/plain;charset=utf-8" });
+            state.lastKeyFilename = keyFilename;
+          } else {
+            state.lastKeyBlob = null;
+            state.lastKeyFilename = "";
+          }
+
+          setProgress(100);
+          appendLog("Selesai! Mengunduh hasil...");
+
+          // Trigger downloads
+          triggerDownload(state.lastOutputBlob, state.lastOutputFilename);
+          if (state.lastKeyBlob) {
+            setTimeout(() => {
+              triggerDownload(state.lastKeyBlob, state.lastKeyFilename);
+            }, 400);
+          }
+
+          // Render result panel
+          els.resultKeyList.innerHTML = "";
+          if (useAes) {
+            generatedKeys.forEach((k) => {
+              const item = document.createElement("div");
+              item.className = "key-item";
+              item.innerHTML = `
+                <div class="key-item-head">
+                  <span>${escapeHtml(k.name)}</span>
+                  <button class="btn btn-secondary btn-sm" style="padding:4px 8px;font-size:0.68rem;">Salin</button>
+                </div>
+                <div class="key-value mono">${escapeHtml(k.key)}</div>
+              `;
+              item.querySelector("button").addEventListener("click", () => {
+                copyText(k.key, "Key disalin!");
+              });
+              els.resultKeyList.appendChild(item);
+            });
+            els.btnRedownloadKey.style.display = "inline-flex";
+          } else {
+            const item = document.createElement("div");
+            item.className = "key-item";
+            item.innerHTML = `
+              <div class="key-item-head"><span>Mode Anti-AI Hardening (Lokal)</span></div>
+              <div class="key-value">Pack siap langsung di-import ke Minecraft Bedrock tanpa file .key.</div>
+            `;
+            els.resultKeyList.appendChild(item);
+            els.btnRedownloadKey.style.display = "none";
+          }
+
+          els.resultPanel.classList.add("show");
+          showToast("Pack berhasil diproteksi!");
+        } catch (err) {
+          console.error(err);
+          appendLog("ERROR: " + err.message);
+          showToast("Terjadi kesalahan saat mengenkripsi pack.");
+        } finally {
+          els.btnRunEncrypt.disabled = false;
+        }
+      }
+
+      els.btnRunEncrypt.addEventListener("click", runEncryption);
+
+      els.btnRedownloadPack.addEventListener("click", () => {
+        if (state.lastOutputBlob) {
+          triggerDownload(state.lastOutputBlob, state.lastOutputFilename);
+        }
+      });
+
+      els.btnRedownloadKey.addEventListener("click", () => {
+        if (state.lastKeyBlob) {
+          triggerDownload(state.lastKeyBlob, state.lastKeyFilename);
+        }
+      });
+
+      // Initialize
+      initTheme();
+      updateKeyMeter();
+    })();
+  </script>
+</body>
+</html>
